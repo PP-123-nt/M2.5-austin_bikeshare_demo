@@ -1,0 +1,13 @@
+austin_bikeshare_demo:
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: atomic-producer-325907
+      dataset: austin_bikeshare_demo
+      threads: 1
+      job_execution_timeout_seconds: 300
+      job_retries: 1
+      location: US
+      priority: interactive
+  target: dev

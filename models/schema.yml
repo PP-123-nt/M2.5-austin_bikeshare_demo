@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: fact_trips
+    description: "Fact table for bikeshare trips."
+    columns:
+      - name: trip_id
+        description: "Primary key for trip."
+        tests:
+          - unique
+          - not_null
+      - name: start_station_id
+        description: "Foreign key to dim_station."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_id
+      - name: end_station_id
+        description: "Foreign key to dim_station."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_id
