@@ -3,7 +3,7 @@ austin_bikeshare_demo:
     dev:
       type: bigquery
       method: oauth
-      project: atomic-producer-325907
+      project: regal-river-514207-e5
       dataset: austin_bikeshare_demo
       threads: 1
       job_execution_timeout_seconds: 300
