@@ -75,7 +75,7 @@ The project follows a modular flow from raw sources to dimension/fact tables and
 The project implements rigorous data testing using dbt's native generic tests (`unique`, `not_null`, `relationships`). The tests ensure referential integrity and data cleanliness across the Star and Snowflake schemas.
 
 ### 1. `models/schema.yml` (Root Folder Tests)
-Because `fact_trips.sql` is in the root `models/` folder, its schema tests are defined here.
+Because `fact_trips.sql` is in the root `models/` folder, its schema tests are defined here. | test defined in `models/schema.yml`
 
 | Model | Column | Test | Logic / Purpose |
 | :--- | :--- | :--- | :--- |
@@ -85,7 +85,7 @@ Because `fact_trips.sql` is in the root `models/` folder, its schema tests are d
 | `fact_trips` | `end_station_id` | `relationships` | Validates that the ending station exists in `dim_station.station_id`. |
 
 ### 2. `models/star/schema.yml` (Star Dimension Tests)
-Ensures the primary dimension is unique and foreign keys correctly point to the Snowflake sub-dimensions.
+Ensures the primary dimension is unique and foreign keys correctly point to the Snowflake sub-dimensions. | test defined in `models/star/schema.yml`
 
 | Model | Column | Test | Logic / Purpose |
 | :--- | :--- | :--- | :--- |
@@ -94,7 +94,7 @@ Ensures the primary dimension is unique and foreign keys correctly point to the 
 | `dim_station` | `status_id` | `not_null`, `relationships` | Must not be null. Must exist in `dim_station_status.status_id`. |
 
 ### 3. `models/snowflake/schema.yml` (Snowflake Sub-dimension Tests)
-Ensures the newly normalized tables have valid primary keys.
+Ensures the newly normalized tables have valid primary keys. | test defined in `models/snowflake/schema.yml`
 
 | Model | Column | Test | Logic / Purpose |
 | :--- | :--- | :--- | :--- |
@@ -120,3 +120,76 @@ dbt test        # Validate data quality
 ```
 
 *(Note: If the `unique_fact_trips_trip_id` test fails, it indicates duplicates in the source data. Ensure the `fact_trips.sql` includes `QUALIFY ROW_NUMBER() OVER (PARTITION BY trip_id ORDER BY start_time DESC) = 1` at the end to deduplicate records before materialization.)*
+
+---
+
+## 🧮🧮 Test "Formulas"
+
+When you run `dbt test`, dbt takes the YAML definitions above and compiles them into **SQL queries**.
+
+**The golden rule of dbt tests**: A test passes if the query returns 0 rows. If it returns 1 or more rows, the test fails.
+
+Here are the formulas dbt uses for the tests in your project:
+
+#### 1. `unique` Test Formula
+It groups by the column and looks for counts greater than 1.
+
+```sql
+SELECT 
+    trip_id, 
+    COUNT(*) as n_records
+FROM `your_project.austin_bikeshare_demo.fact_trips`
+GROUP BY trip_id
+HAVING COUNT(*) > 1
+```
+*If a `trip_id` appears twice, it returns a row, and the test fails.*
+
+#### 2. `not_null` Test Formula
+It simply filters for nulls.
+
+```sql
+SELECT *
+FROM `your_project.austin_bikeshare_demo_star.dim_station`
+WHERE district_id IS NULL
+```
+*If even one row has a null `district_id`, it returns that row, and the test fails.*
+
+#### 3. `relationships` Test Formula
+It looks for values in the child table (Fact) that do not exist in the parent table (Dimension).
+
+```sql
+SELECT 
+    child.start_station_id
+FROM `your_project.austin_bikeshare_demo.fact_trips` AS child
+LEFT JOIN `your_project.austin_bikeshare_demo_star.dim_station` AS parent
+    ON child.start_station_id = parent.station_id
+WHERE child.start_station_id IS NOT NULL 
+  AND parent.station_id IS NULL
+```
+*If a trip has a `start_station_id` that isn't in `dim_station`, it returns a row, and the test fails.*
+
+#### 🚨🚨 How to see this in your actual project 🚨🚨
+You can actually see the exact SQL formulas dbt generated for your specific project after you run the tests.
+
+*   Open your terminal and run `dbt test`.
+*   Even if they fail, open your project folder in VS Code.
+*   Navigate to the `target/compiled/` folder.
+*   Inside, you will find your models folder structure (e.g., `target/compiled/austin_bikeshare_demo/models/schema.yml/`).
+*   You will see `.sql` files like `unique_fact_trips_trip_id.sql` and `not_null_dim_station_district_id.sql`.
+*   Open those files—that is the exact formula dbt ran against BigQuery!
+
+<img width="344" height="523" alt="image" src="https://github.com/user-attachments/assets/23db0bfd-6598-4dfe-aa11-927396d4e687" />
+
+<br>
+
+<img width="484" height="188" alt="image" src="https://github.com/user-attachments/assets/0bba3689-7f0c-47e6-aa5a-2f2092738f55" />
+<img width="650" height="388" alt="image" src="https://github.com/user-attachments/assets/7e687274-9718-4b17-9b16-151e619937f2" />
+<img width="687" height="387" alt="image" src="https://github.com/user-attachments/assets/5b24d707-7c35-4758-8700-73f6184d8895" />
+<img width="479" height="338" alt="image" src="https://github.com/user-attachments/assets/a129ed28-6b9f-4a4c-abb9-74a5739132cc" />
+
+
+
+
+
+
+
